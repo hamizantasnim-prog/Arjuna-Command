@@ -5,13 +5,14 @@ const label=n=>n===0?'Hari ini':n>0?n+' hari lagi':'Lewat '+-n+' hari';
 const RAYA=[['Israk dan Mikraj','2027-01-06'],['Awal Ramadan','2027-02-08'],['Nuzul al-Quran','2027-02-24'],['Hari Raya Aidilfitri','2027-03-10'],['Hari Raya Aidiladha','2027-05-17'],['Awal Muharam (Maal Hijrah)','2027-06-06'],['Maulidur Rasul','2027-08-15'],['Israk dan Mikraj','2027-12-26']];
 function nextBday(d){const y=+kl().slice(0,4),f=y=>new Date(Date.UTC(y,d.slice(5,7)-1,+d.slice(8))).toISOString().slice(0,10);return left(f(y))<0?f(y+1):f(y)}
 function row(title,date,n,actions=[]){const d=document.createElement('div');d.className='msg'+(n!==null&&n<=7?' soon':'');
- d.textContent=`${title}\n${date?date.split('-').reverse().join('/')+', '+label(n):'Tiada tarikh'}`;
+ d.textContent=`${title}\n${date?date.split('-').reverse().join('/')+(n===null?'':', '+label(n)):'Tiada tarikh'}`;
  const r=document.createElement('div');r.className='row';for(const[t,f]of actions){const b=document.createElement('button');b.textContent=t;b.onclick=()=>{f();save();draw()};r.append(b)}
  if(actions.length)d.append(r);return d}
 const del=(a,x)=>['Padam',()=>{if(confirm('Padam "'+x.title+'"?'))a.splice(a.indexOf(x),1)}];
 let page='home';
 function draw(){S.cars||=[];S.bdays||=[];
  const by=(a,b)=>(a[2]??1e9)-(b[2]??1e9),show=(id,rows)=>{$(id).replaceChildren(...rows.sort(by).map(r=>row(...r)));if(!rows.length)$(id).textContent='Belum ada rekod. Tambah di atas.'};
+ if(page==='fin')drawFin();
  if(page==='task')show('l-task',S.tasks.map(x=>[(x.done?'✓ ':'')+x.title,x.date,x.date&&!x.done?left(x.date):null,[[x.done?'Buka semula':'Siap',()=>x.done=!x.done],del(S.tasks,x)]]));
  if(page==='car')show('l-car',S.cars.map(x=>[x.title,x.date,left(x.date),[del(S.cars,x)]]));
  if(page==='bday')show('l-bday',S.bdays.map(x=>{const d=nextBday(x.date);return[x.title,d,left(d),[del(S.bdays,x)]]}));
@@ -43,3 +44,11 @@ function quickAnswer(q){const m=q.trim().toLowerCase().match(/^(?:sebut\s+)?(bir
 function greet(){const hi='Assalamualaikum, '+S.settings.name+'. Jom selawat: Allahumma solli \'ala Sayyidina Muhammad.',soon=soonText(),text=hi+(soon?'\n\n'+soon:'');
  const o=document.createElement('div');o.id='splash';const p=document.createElement('p');p.textContent=text;const b=document.createElement('button');b.textContent='Mula';
  b.onclick=()=>{o.remove();say(text)};o.append(p,b);document.body.append(o);b.focus()}
+
+const rm=n=>'RM '+n.toLocaleString('ms-MY',{minimumFractionDigits:2,maximumFractionDigits:2});
+function finText(){const m=kl().slice(0,7),a=(S.fin||[]).filter(x=>x.date.startsWith(m)),sum=t=>a.filter(x=>x.type===t).reduce((n,x)=>n+Math.round(x.amount*100),0)/100;
+ const i=sum('Masuk'),o=sum('Keluar');return `Bulan ${m.split('-').reverse().join('/')}\nPendapatan: ${rm(i)}\nPerbelanjaan: ${rm(o)}\nBaki: ${rm((Math.round(i*100)-Math.round(o*100))/100)}`}
+function drawFin(){S.fin||=[];$('f-sum').textContent=finText();if(!$('f-date').value)$('f-date').value=kl();
+ $('l-fin').replaceChildren(...[...S.fin].sort((a,b)=>b.date.localeCompare(a.date)).map(x=>row(`${x.type==='Masuk'?'+':'−'} ${rm(x.amount)}  ${x.title}`,x.date,null,[del(S.fin,x)])));}
+$('f-add').onclick=()=>{const title=$('f-title').value.trim(),amount=+$('f-amt').value,date=$('f-date').value;
+ if(!title||!(amount>0)||!date)return alert('Isi butiran, jumlah dan tarikh.');(S.fin||=[]).push({title,amount,date,type:$('f-type').value});$('f-title').value=$('f-amt').value='';save();drawFin()};
