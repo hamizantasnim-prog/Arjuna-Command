@@ -10,7 +10,7 @@ function row(title,date,n,actions=[]){const d=document.createElement('div');d.cl
  if(actions.length)d.append(r);return d}
 const del=(a,x)=>['Padam',()=>{if(confirm('Padam "'+x.title+'"?'))a.splice(a.indexOf(x),1)}];
 let page='home';
-function draw(){S.cars||=[];S.bdays||=[];
+function draw(){S.cars||=[];S.bdays||=[];drawMore();
  const by=(a,b)=>(a[2]??1e9)-(b[2]??1e9),show=(id,rows)=>{$(id).replaceChildren(...rows.sort(by).map(r=>row(...r)));if(!rows.length)$(id).textContent='Belum ada rekod. Tambah di atas.'};
  if(page==='fin')drawFin();
  if(page==='task')show('l-task',S.tasks.map(x=>[(x.done?'✓ ':'')+x.title,x.date,x.date&&!x.done?left(x.date):null,[[x.done?'Buka semula':'Siap',()=>x.done?x.done=false:complete(x)],ed(x,[['title','Tugasan'],F_DATE]),del(S.tasks,x)]]));
@@ -70,3 +70,22 @@ function edit(x,fields){const next={};for(const[k,label]of fields){const v=promp
 const ed=(x,f)=>['Edit',()=>edit(x,f)],F_DATE=['date','Tarikh (TTTT-BB-HH)'];
 function carCost(){const y=kl().slice(0,4);return (S.cars||[]).filter(c=>c.date.startsWith(y)).reduce((n,c)=>n+(c.cost||0),0)}
 $('f-budget').onclick=()=>{const v=prompt('Budget perbelanjaan sebulan (RM), 0 untuk buang',S.settings.budget||'');if(v===null)return;if(!(+v>=0))return alert('Jumlah tidak sah.');S.settings.budget=+v;save();drawFin()};
+
+const IBADAH=['Subuh','Zohor','Asar','Maghrib','Isyak','Al-Quran','Selawat'];
+function line(t){const d=document.createElement('div');d.className='msg';d.textContent=t;return d}
+function fillList(id,els){$(id).replaceChildren(...els);if(!els.length)$(id).textContent='Belum ada rekod.'}
+function drawMore(){S.work||=[];S.projects||=[];S.ibadah||={};
+ if(page==='work')fillList('l-work',[...S.work].sort((a,b)=>a.done-b.done||a.date.localeCompare(b.date)).map(x=>row((x.done?'✓ ':'')+x.title,x.date,x.done?null:left(x.date),[[x.done?'Buka semula':'Siap',()=>x.done=!x.done],ed(x,[['title','Kerja'],F_DATE]),del(S.work,x)])));
+ if(page==='proj')fillList('l-proj',S.projects.map(x=>{const d=row(`${x.title} (${x.progress}%)`,x.date,x.progress<100?left(x.date):null,[['−10%',()=>x.progress=Math.max(0,x.progress-10)],['+10%',()=>x.progress=Math.min(100,x.progress+10)],ed(x,[['title','Projek'],F_DATE]),del(S.projects,x)]),p=document.createElement('progress');p.max=100;p.value=x.progress;d.append(p);return d}));
+ if(page==='islam'){const t=kl(),done=S.ibadah[t]||[];
+  $('hijri').textContent='Tarikh Hijri (anggaran): '+new Intl.DateTimeFormat('ms-MY-u-ca-islamic-umalqura',{timeZone:'Asia/Kuala_Lumpur',day:'numeric',month:'long',year:'numeric'}).format(new Date())+`\nHari ini: ${done.length}/${IBADAH.length}`;
+  $('l-islam').replaceChildren(...IBADAH.map(n=>{const b=document.createElement('button');b.textContent=(done.includes(n)?'✓ ':'○ ')+n;b.setAttribute('aria-pressed',done.includes(n));
+   b.onclick=()=>{S.ibadah[t]=done.includes(n)?done.filter(x=>x!==n):[...done,n];save();draw()};return b}))}
+ if(page==='stat'){const count=a=>`${a.filter(x=>x.done).length} siap, ${a.filter(x=>!x.done).length} belum, ${a.filter(x=>!x.done&&x.date&&left(x.date)<0).length} lewat`;
+  const avg=S.projects.length?Math.round(S.projects.reduce((n,p)=>n+p.progress,0)/S.projects.length)+'%':'tiada projek';
+  const out={};for(const f of S.fin||[])if(f.type==='Keluar'){const m=f.date.slice(0,7);out[m]=(out[m]||0)+f.amount}
+  const months=Object.keys(out).sort().slice(-6),max=Math.max(...months.map(m=>out[m]),1);
+  fillList('l-stat',[line('Tugasan: '+count(S.tasks)),line('Kerja: '+count(S.work)),line('Purata kemajuan projek: '+avg),line(finText()),
+   ...months.map(m=>{const d=line(`Belanja ${m.split('-').reverse().join('/')}: ${rm(out[m])}`),p=document.createElement('progress');p.max=max;p.value=out[m];d.append(p);return d})])}}
+add('a-work',(title,date)=>(S.work||=[]).push({title,date,done:false}));
+add('a-proj',(title,date)=>(S.projects||=[]).push({title,date,progress:0}));

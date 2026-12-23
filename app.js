@@ -79,8 +79,8 @@ $('token').onchange=e=>sessionStorage.setItem('token',e.target.value);
 $('hist').onclick=()=>bubble(S.history.slice(0,20).map(h=>`${h.at} ${h.ok?'✓':'✗'} ${h.q}`).join('\n')||'Tiada sejarah.');
 $('exp').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(S)],{type:'application/json'}));a.download='ijan-backup.json';a.click()};
 $('imp').onchange=async e=>{try{const d=JSON.parse(await e.target.files[0].text());if(!Array.isArray(d.tasks))throw 0;if(!confirm('Ganti semua data dengan fail ini?'))return;
- S={tasks:d.tasks,cars:d.cars||[],bdays:d.bdays||[],fin:d.fin||[],history:d.history||[],settings:{...S.settings,...d.settings,api:S.settings.api}};save();fill();status('Data diimport.')}catch{status('Fail tidak sah.')}};
-$('clear').onclick=()=>{if(confirm('Padam semua tugasan dan sejarah?')){S.tasks=[];S.history=[];S.cars=[];S.bdays=[];S.fin=[];save();$('chat').textContent=''}};
+ S={tasks:d.tasks,cars:d.cars||[],bdays:d.bdays||[],fin:d.fin||[],work:d.work||[],projects:d.projects||[],ibadah:d.ibadah||{},history:d.history||[],settings:{...S.settings,...d.settings,api:S.settings.api}};save();fill();status('Data diimport.')}catch{status('Fail tidak sah.')}};
+$('clear').onclick=()=>{if(confirm('Padam semua tugasan dan sejarah?')){S.tasks=[];S.history=[];S.cars=[];S.bdays=[];S.fin=[];S.work=[];S.projects=[];S.ibadah={};save();$('chat').textContent=''}};
 function remind(){const n=new Date(),now=ymd(n)+' '+n.toTimeString().slice(0,5);
  for(const t of pending())if(t.time&&!t.notified&&t.date+' '+t.time<=now){t.notified=true;save();say('Peringatan: '+t.title);
   if(window.Notification?.permission==='granted')navigator.serviceWorker?.ready.then(r=>r.showNotification('ARJUNA',{body:t.title}))}}
