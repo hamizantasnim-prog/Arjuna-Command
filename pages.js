@@ -100,12 +100,19 @@ async function prayers(){const zone=S.settings.zone;if(!zone)return null;const m
 const jam=s=>new Date(s*1000).toLocaleTimeString('ms-MY',{timeZone:'Asia/Kuala_Lumpur',hour:'numeric',minute:'2-digit'});
 async function solatText(){const zone=S.settings.zone;if(!zone)return 'Pilih zon solat di halaman ARJUNA.';const a=await prayers();if(!a)return 'Waktu solat tidak dapat dimuatkan.';
  const next=a.find(x=>x[1]>Date.now()/1000);return ZON[zone]+'\n'+a.map(x=>`${x===next?'▶ ':''}${x[0]}: ${jam(x[1])}`).join('\n')}
-async function solat(){$('zone').value=S.settings.zone||'';$('solat').textContent=await solatText()}
+async function solat(){$('zone').value=S.settings.zone||'';const box=$('solat'),a=await prayers();
+ if(!a)return box.textContent=await solatText();
+ const day=kl(),done=(S.ibadah||{})[day]||[],next=a.find(x=>x[1]>Date.now()/1000);
+ const head=document.createElement('p');head.textContent=ZON[S.settings.zone];const g=document.createElement('div');g.className='solat';
+ g.append(...a.map(x=>{const[n,t]=x,ok=done.includes(n),b=document.createElement('button');b.textContent=ok?`✓ ${n}\nSelesai`:`${n}\n${jam(t)}`;
+  b.className=(ok?'ok':'')+(x===next?' next':'');b.setAttribute('aria-pressed',ok);
+  b.onclick=()=>{S.ibadah||={};const d=S.ibadah[day]||[];S.ibadah[day]=ok?d.filter(y=>y!==n):[...d,n];save();solat()};return b}));
+ box.replaceChildren(head,g)}
 async function lastPrayer(){const a=await prayers();if(!a)return null;const p=[...a].reverse().find(x=>x[1]<=Date.now()/1000);
  return p?{name:p[0],date:kl()}:{name:'Isyak',date:new Date(Date.parse(kl())-864e5).toISOString().slice(0,10)}}
 let asked=null;
 function answerSolat(yes){if(!asked)return null;const{name,date}=asked;asked=null;$('ask')?.remove();if(!yes)return `Jom solat ${name} dulu.`;
- S.ibadah||={};S.ibadah[date]=[...new Set([...(S.ibadah[date]||[]),name])];save();return `Alhamdulillah, ${name} ditanda.`}
+ S.ibadah||={};S.ibadah[date]=[...new Set([...(S.ibadah[date]||[]),name])];save();solat();return `Alhamdulillah, ${name} ditanda.`}
 const carText=()=>(S.cars||[]).length?[...S.cars].sort((a,b)=>a.date.localeCompare(b.date)).map(c=>`${c.title}: ${dmy(c.date)}, ${label(left(c.date))}`).join('\n'):'Belum ada rekod kereta.';
 function kerjaText(){const a=[...S.tasks,...(S.work||[])].filter(t=>!t.done);return a.length?'Kerja anda:\n'+a.map(t=>t.title+(t.date?`, ${label(left(t.date))}`:'')).join('\n'):'Tiada kerja tertunggak.'}
 function quickAnswer(q){const k=q.trim().toLowerCase().replace(/[?.!]+$/,'').replace(/^(sebut|tunjuk|apa)\s+/,'').replace(/\s+(aq|aku|saya|apa|siapa|sapa)$/,'');
