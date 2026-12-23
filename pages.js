@@ -77,7 +77,8 @@ function fillList(id,els){$(id).replaceChildren(...els);if(!els.length)$(id).tex
 function drawMore(){S.work||=[];S.projects||=[];S.ibadah||={};
  if(page==='work')fillList('l-work',[...S.work].sort((a,b)=>a.done-b.done||a.date.localeCompare(b.date)).map(x=>row((x.done?'✓ ':'')+x.title,x.date,x.done?null:left(x.date),[[x.done?'Buka semula':'Siap',()=>x.done=!x.done],ed(x,[['title','Kerja'],F_DATE]),del(S.work,x)])));
  if(page==='proj')fillList('l-proj',S.projects.map(x=>{const d=row(`${x.title} (${x.progress}%)`,x.date,x.progress<100?left(x.date):null,[['−10%',()=>x.progress=Math.max(0,x.progress-10)],['+10%',()=>x.progress=Math.min(100,x.progress+10)],ed(x,[['title','Projek'],F_DATE]),del(S.projects,x)]),p=document.createElement('progress');p.max=100;p.value=x.progress;d.append(p);return d}));
- if(page==='islam'){const t=kl(),done=S.ibadah[t]||[];
+ if(page==='hub')drawHub();
+ if(page==='islam'){solat();const t=kl(),done=S.ibadah[t]||[];
   $('hijri').textContent='Tarikh Hijri (anggaran): '+new Intl.DateTimeFormat('ms-MY-u-ca-islamic-umalqura',{timeZone:'Asia/Kuala_Lumpur',day:'numeric',month:'long',year:'numeric'}).format(new Date())+`\nHari ini: ${done.length}/${IBADAH.length}`;
   $('l-islam').replaceChildren(...IBADAH.map(n=>{const b=document.createElement('button');b.textContent=(done.includes(n)?'✓ ':'○ ')+n;b.setAttribute('aria-pressed',done.includes(n));
    b.onclick=()=>{S.ibadah[t]=done.includes(n)?done.filter(x=>x!==n):[...done,n];save();draw()};return b}))}
@@ -89,3 +90,23 @@ function drawMore(){S.work||=[];S.projects||=[];S.ibadah||={};
    ...months.map(m=>{const d=line(`Belanja ${m.split('-').reverse().join('/')}: ${rm(out[m])}`),p=document.createElement('progress');p.max=max;p.value=out[m];d.append(p);return d})])}}
 add('a-work',(title,date)=>(S.work||=[]).push({title,date,done:false}));
 add('a-proj',(title,date)=>(S.projects||=[]).push({title,date,progress:0}));
+
+const ZON={KDH01:'Kota Setar, Kubang Pasu, Pokok Sena',KDH02:'Kuala Muda, Yan, Pendang',KDH03:'Padang Terap, Sik',KDH04:'Baling',KDH05:'Kulim, Bandar Baharu',KDH06:'Langkawi',KDH07:'Gunung Jerai',WLY01:'Kuala Lumpur, Putrajaya'};
+let solatBusy;
+async function solat(){const zone=S.settings.zone||'';$('zone').value=zone;if(!zone)return $('solat').textContent='Pilih zon anda.';
+ const month=kl().slice(0,7),key=`solat-${zone}-${month}`;let p;try{p=JSON.parse(localStorage.getItem(key))}catch{}
+ if(!p){if(solatBusy===key)return;solatBusy=key;$('solat').textContent='Memuatkan…';
+  try{const r=await fetch(`https://api.waktusolat.app/v2/solat/${zone}?year=${+month.slice(0,4)}&month=${+month.slice(5)}`);const j=await r.json();
+   if(!r.ok||!j.prayers?.length||!j.prayers[0].fajr)throw 0;p=j.prayers;try{localStorage.setItem(key,JSON.stringify(p))}catch{}}
+  catch{return $('solat').textContent='Waktu solat tidak dapat dimuatkan. Semak internet.'}finally{solatBusy=null}
+  if(S.settings.zone!==zone)return}
+ const d=p.find(x=>x.day===+kl().slice(8));if(!d)return $('solat').textContent='Tiada data hari ini.';
+ const f=s=>new Date(s*1000).toLocaleTimeString('ms-MY',{timeZone:'Asia/Kuala_Lumpur',hour:'numeric',minute:'2-digit'}),now=Date.now()/1000;
+ const a=[['Subuh',d.fajr],['Zohor',d.dhuhr],['Asar',d.asr],['Maghrib',d.maghrib],['Isyak',d.isha]],next=a.find(x=>x[1]>now);
+ $('solat').textContent=ZON[zone]+'\n'+a.map(x=>`${x===next?'▶ ':''}${x[0]}: ${f(x[1])}`).join('\n')+'\nSumber: api.waktusolat.app (data JAKIM)'}
+$('zone').onchange=()=>{S.settings.zone=$('zone').value;save();solat()};
+function drawHub(){const l=S.settings.links||={};fillList('l-hub',Object.entries(l).map(([n,u])=>{const d=line(n.toUpperCase()),a=document.createElement('a'),r=document.createElement('div');
+ r.className='row';a.href=u;a.target='_blank';a.rel='noopener';a.textContent='Buka';a.className='file';
+ const b=document.createElement('button');b.textContent='Padam';b.onclick=()=>{if(confirm('Padam pautan "'+n+'"?')){delete l[n];save();drawHub()}};r.append(a,b);d.append(r);return d}))}
+$('h-add').onclick=()=>{const n=$('h-name').value.trim().toLowerCase(),u=$('h-url').value.trim();if(!n||!/^https:\/\/\S+$/.test(u))return alert('Isi nama dan link yang bermula https://');
+ (S.settings.links||={})[n]=u;$('h-name').value=$('h-url').value='';save();drawHub()};
