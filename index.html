@@ -1,0 +1,17 @@
+<!doctype html><html lang="ms"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>IJAN AI Command Center</title><meta name="theme-color" content="#000000"><link rel="manifest" href="manifest.json"><link rel="icon" href="icon.svg"><link rel="stylesheet" href="style.css"></head><body>
+<header><h1>IJAN</h1><span id="mode"></span></header>
+<main>
+<button id="core" data-s="idle" aria-label="Mula atau henti mendengar"><i></i><i></i><i></i><b></b></button>
+<p id="status" aria-live="polite">Sedia. Tekan teras untuk bercakap.</p>
+<div id="chat"></div>
+<div id="quick"><button>Ringkaskan hari ini</button><button>Tugasan belum selesai</button><button>Bantuan</button></div>
+<div id="bar"><input id="text" placeholder="Taip atau semak arahan" aria-label="Arahan"><button id="send">Hantar</button></div>
+<details><summary>Tetapan dan data</summary>
+<label>Bahasa suara<select id="lang"><option value="ms-MY">Bahasa Melayu</option><option value="en-US">English</option></select></label>
+<label><input type="checkbox" id="tts"> Balas dengan suara</label>
+<label>Panggilan anda<input id="name"></label>
+<label>URL backend AI (kosong = mod lokal)<input id="api" type="url"></label>
+<label>Token akses backend<input id="token" type="password"></label>
+<div class="row"><button id="hist">Sejarah arahan</button><button id="exp">Eksport data</button><label class="file">Import data<input id="imp" type="file" accept=".json" hidden></label><button id="clear">Padam semua</button></div>
+</details></main><script src="app.js"></script></body></html>
