@@ -48,6 +48,7 @@ async function run(q){
   if(u){const a=document.createElement('a');a.href=u;a.target='_blank';a.rel='noopener';a.textContent='Buka '+m[1];a.className='msg';$('chat').append(a);return 'Tekan pautan di atas.'}}
  if(/kewangan|simpanan|finance/i.test(q)){const d=await bridge('getFinancialSummary');return d?String(d):'IJAN LIFE OS belum bersambung untuk data kewangan.'}
  if(/servis|kenderaan/i.test(q)){const d=await bridge('getVehicleInformation');return d?String(d):'IJAN LIFE OS belum bersambung untuk data kenderaan.'}
+ const r=RAYA.find(([n,d])=>left(d)>=0&&(q.toLowerCase().includes(n.toLowerCase().split(' (')[0])||(/raya (puasa|aidilfitri)/i.test(q)&&n.includes('Aidilfitri'))||(/raya (haji|aidiladha)/i.test(q)&&n.includes('Aidiladha'))));if(r)return r[0]+': '+label(left(r[1]))+' (jangkaan).';
  if(/berapa hari/i.test(q)){const {date}=when(q);if(!date)return 'Beri tarikh, contoh: berapa hari lagi 17/3/2027.';return Math.round((new Date(date)-new Date(plus(0)))/864e5)+' hari dari hari ini ke '+date+'.'}
  if(/ringkas|briefing|hari ini/i.test(q)){const t=plus(0);return `Hari ini, ${S.settings.name}:\n${list(pending().filter(x=>x.date===t))}\n\nTertunggak:\n${list(pending().filter(x=>x.date&&x.date<t))}\n\nAkan datang:\n${list(pending().filter(x=>x.date>t))}`}
  if(/belum selesai|senarai|tugasan saya/i.test(q))return list(pending());
@@ -76,8 +77,8 @@ $('token').onchange=e=>sessionStorage.setItem('token',e.target.value);
 $('hist').onclick=()=>bubble(S.history.slice(0,20).map(h=>`${h.at} ${h.ok?'✓':'✗'} ${h.q}`).join('\n')||'Tiada sejarah.');
 $('exp').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(S)],{type:'application/json'}));a.download='ijan-backup.json';a.click()};
 $('imp').onchange=async e=>{try{const d=JSON.parse(await e.target.files[0].text());if(!Array.isArray(d.tasks))throw 0;if(!confirm('Ganti semua data dengan fail ini?'))return;
- S={tasks:d.tasks,history:d.history||[],settings:{...S.settings,...d.settings,api:S.settings.api}};save();fill();status('Data diimport.')}catch{status('Fail tidak sah.')}};
-$('clear').onclick=()=>{if(confirm('Padam semua tugasan dan sejarah?')){S.tasks=[];S.history=[];save();$('chat').textContent=''}};
+ S={tasks:d.tasks,cars:d.cars||[],bdays:d.bdays||[],history:d.history||[],settings:{...S.settings,...d.settings,api:S.settings.api}};save();fill();status('Data diimport.')}catch{status('Fail tidak sah.')}};
+$('clear').onclick=()=>{if(confirm('Padam semua tugasan dan sejarah?')){S.tasks=[];S.history=[];S.cars=[];S.bdays=[];save();$('chat').textContent=''}};
 function remind(){const n=new Date(),now=ymd(n)+' '+n.toTimeString().slice(0,5);
  for(const t of pending())if(t.time&&!t.notified&&t.date+' '+t.time<=now){t.notified=true;save();say('Peringatan: '+t.title);
   if(window.Notification?.permission==='granted')navigator.serviceWorker?.ready.then(r=>r.showNotification('IJAN',{body:t.title}))}}
