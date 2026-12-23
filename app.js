@@ -2,7 +2,7 @@ const $=id=>document.getElementById(id);
 let S={tasks:[],history:[],settings:{lang:'ms-MY',tts:true,name:'Bos',api:'',links:{}}},db;
 const open=()=>new Promise((ok,no)=>{const r=indexedDB.open('ijan-cc',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});
 const load=()=>new Promise(ok=>{const r=db.transaction('kv').objectStore('kv').get('s');r.onsuccess=()=>ok(r.result);r.onerror=()=>ok()});
-const save=()=>db&&db.transaction('kv','readwrite').objectStore('kv').put(S,'s');
+const save=()=>{db&&db.transaction('kv','readwrite').objectStore('kv').put(S,'s');window.onSaved?.()};
 const core=s=>$('core').dataset.s=s;
 const status=t=>$('status').textContent=t;
 const ymd=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
@@ -87,4 +87,4 @@ function remind(){const n=new Date(),now=ymd(n)+' '+n.toTimeString().slice(0,5);
 (async()=>{try{db=await open();const d=await load();if(d)S=d}catch{status('Storan tidak tersedia; data tidak akan disimpan.')}
  fill();remind();setInterval(remind,30000);navigator.serviceWorker?.register('sw.js');
  $('send').addEventListener('click',()=>window.Notification?.permission==='default'&&Notification.requestPermission(),{once:true});
- if(document.readyState==='loading')await new Promise(r=>addEventListener('DOMContentLoaded',r));greet()})();
+ if(document.readyState==='loading')await new Promise(r=>addEventListener('DOMContentLoaded',r));dispatchEvent(new Event('arjuna-ready'));greet()})();
