@@ -20,3 +20,4 @@ details{margin-top:16px}details>label{display:block;margin:10px 0}details>label 
 :focus-visible{outline:2px solid var(--g)}
 nav{display:flex;gap:4px;position:sticky;top:0;background:#000;padding:8px 0;z-index:1}nav button{flex:1;padding:8px 2px;font-size:13px}
 nav [aria-current=true]{background:var(--d);border-color:var(--g)}.form{display:grid;gap:8px}.form input,.form select{width:100%;min-width:0}.soon{border-color:#ffb020}
+#splash{position:fixed;inset:0;z-index:9;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;text-align:center;white-space:pre-wrap;overflow:auto}

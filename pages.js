@@ -24,3 +24,22 @@ add('a-task',(title,date)=>S.tasks.push({title,date,time:'',done:false}));
 add('a-car',(t,date)=>S.cars.push({title:$('type').value+': '+t,date}));
 add('a-bday',(title,date)=>S.bdays.push({title,date}));
 setInterval(()=>{if(page!=='home')draw()},60000);
+
+const dmy=d=>d.split('-').reverse().join('/');
+function dayText(n){const due=d=>d&&left(d)===n,out=[
+ ...S.tasks.filter(t=>!t.done&&due(t.date)).map(t=>'Tugasan: '+t.title),
+ ...(S.cars||[]).filter(c=>due(c.date)).map(c=>c.title),
+ ...(S.bdays||[]).filter(b=>due(nextBday(b.date))).map(b=>'Birthday '+b.title),
+ ...RAYA.filter(r=>due(r[1])).map(r=>r[0])];
+ return (n?'Esok':'Hari ini')+':\n'+(out.join('\n')||'Tiada apa-apa.')}
+function bdayText(){const a=(S.bdays||[]).map(b=>[b.title,nextBday(b.date)]).sort((x,y)=>x[1].localeCompare(y[1]));
+ return a.length?a.map(([n,d])=>`${n}: ${dmy(d)}, ${label(left(d))}`).join('\n'):'Belum ada birthday direkodkan.'}
+function puasaText(){const t=kl();if(t>='2027-02-08'&&t<='2027-03-09')return 'Sekarang bulan puasa, hari ke-'+(1-left('2027-02-08'))+'.';
+ const r=RAYA.find(x=>x[0]==='Awal Ramadan'&&x[1]>=t);return r?`Puasa ${label(left(r[1]))}, pada ${dmy(r[1])} (jangkaan).`:'Tarikh puasa seterusnya belum dimasukkan.'}
+function soonText(){const a=S.tasks.filter(t=>!t.done&&t.date&&left(t.date)>2&&left(t.date)<=7).sort((x,y)=>x.date.localeCompare(y.date));
+ return a.length?'Peringatan tugasan minggu ini:\n'+a.map(t=>`${t.title}, ${label(left(t.date))}`).join('\n'):''}
+function quickAnswer(q){const m=q.trim().toLowerCase().match(/^(?:sebut\s+)?(birthday|hari jadi|puasa|harini|hari ini|esok)(?:\s+(?:siapa|sapa|apa))?[?.!]*$/);
+ if(!m)return null;const k=m[1];return k==='puasa'?puasaText():k==='esok'?dayText(1):/birthday|jadi/.test(k)?bdayText():dayText(0)}
+function greet(){const hi='Assalamualaikum, '+S.settings.name+'. Jom selawat: Allahumma solli \'ala Sayyidina Muhammad.',soon=soonText(),text=hi+(soon?'\n\n'+soon:'');
+ const o=document.createElement('div');o.id='splash';const p=document.createElement('p');p.textContent=text;const b=document.createElement('button');b.textContent='Mula';
+ b.onclick=()=>{o.remove();say(text)};o.append(p,b);document.body.append(o);b.focus()}

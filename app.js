@@ -33,8 +33,9 @@ async function ai(q){const r=await fetch(S.settings.api,{method:'POST',headers:{
  if(!r.ok)throw Error('Backend AI ralat '+r.status);return(await r.json()).reply}
 
 async function run(q){
- q=q.trim().replace(/^(hey|hai)\s+ijan[,.!]?\s*/i,'');if(!q)return say('Ya, '+S.settings.name+'?');
+ q=q.trim().replace(/^(hey|hai)\s+arjuna[,.!]?\s*/i,'');if(!q)return say('Ya, '+S.settings.name+'?');
  let m;
+ const quick=quickAnswer(q);if(quick)return quick;
  if(/^bantuan|^help/i.test(q))return 'Cuba:\nTambah tugasan beli barang dapur esok\nIngatkan saya bayar bil esok pukul 9 pagi\nSiap 1\nPadam 1\nUbah 1 jadi beli beras\nCari bil\nBerapa hari lagi 17/3/2027\nTambah pintasan Halal Manager https://...\nBuka Halal Manager\nRingkasan kewangan\nServis kereta';
  if(m=q.match(/^(?:tambah|catat|add)\s+(?:tugasan|task|reminder|peringatan)\s*(.*)|^(?:ingatkan|remind)\s+(?:saya|me)?\s*(.*)/i)){
   const raw=m[1]??m[2],title=clean(raw);if(!title)return 'Apa tugasannya? Contoh: tambah tugasan beli beras esok.';
@@ -49,6 +50,7 @@ async function run(q){
  if(/kewangan|simpanan|finance/i.test(q)){const d=await bridge('getFinancialSummary');return d?String(d):'IJAN LIFE OS belum bersambung untuk data kewangan.'}
  if(/servis|kenderaan/i.test(q)){const d=await bridge('getVehicleInformation');return d?String(d):'IJAN LIFE OS belum bersambung untuk data kenderaan.'}
  const r=RAYA.find(([n,d])=>left(d)>=0&&(q.toLowerCase().includes(n.toLowerCase().split(' (')[0])||(/raya (puasa|aidilfitri)/i.test(q)&&n.includes('Aidilfitri'))||(/raya (haji|aidiladha)/i.test(q)&&n.includes('Aidiladha'))));if(r)return r[0]+': '+label(left(r[1]))+' (jangkaan).';
+ if(/puasa/i.test(q))return puasaText();
  if(/berapa hari/i.test(q)){const {date}=when(q);if(!date)return 'Beri tarikh, contoh: berapa hari lagi 17/3/2027.';return Math.round((new Date(date)-new Date(plus(0)))/864e5)+' hari dari hari ini ke '+date+'.'}
  if(/ringkas|briefing|hari ini/i.test(q)){const t=plus(0);return `Hari ini, ${S.settings.name}:\n${list(pending().filter(x=>x.date===t))}\n\nTertunggak:\n${list(pending().filter(x=>x.date&&x.date<t))}\n\nAkan datang:\n${list(pending().filter(x=>x.date>t))}`}
  if(/belum selesai|senarai|tugasan saya/i.test(q))return list(pending());
@@ -66,7 +68,7 @@ $('core').onclick=()=>{if(rec)return rec.stop();if(!SR){core('error');return sta
  speechSynthesis?.cancel();rec=new SR();rec.lang=S.settings.lang;rec.interimResults=true;
  rec.onresult=e=>$('text').value=[...e.results].map(r=>r[0].transcript).join('');
  rec.onerror=e=>{core('error');status('Mikrofon: '+e.error)};
- rec.onend=()=>{rec=null;if($('core').dataset.s==='listening'){core('idle');status('Semak teks, kemudian tekan Hantar.')}};
+ rec.onend=()=>{rec=null;if($('core').dataset.s==='listening'){core('idle');if(quickAnswer($('text').value))submit();else status('Semak teks, kemudian tekan Hantar.')}};
  core('listening');status('Mendengar… tekan sekali lagi untuk henti.');rec.start()};
 $('send').onclick=()=>submit();$('text').onkeydown=e=>{if(e.key==='Enter')submit()};
 $('quick').onclick=e=>{if(e.target.tagName==='BUTTON')submit(e.target.textContent)};
@@ -81,7 +83,8 @@ $('imp').onchange=async e=>{try{const d=JSON.parse(await e.target.files[0].text(
 $('clear').onclick=()=>{if(confirm('Padam semua tugasan dan sejarah?')){S.tasks=[];S.history=[];S.cars=[];S.bdays=[];save();$('chat').textContent=''}};
 function remind(){const n=new Date(),now=ymd(n)+' '+n.toTimeString().slice(0,5);
  for(const t of pending())if(t.time&&!t.notified&&t.date+' '+t.time<=now){t.notified=true;save();say('Peringatan: '+t.title);
-  if(window.Notification?.permission==='granted')navigator.serviceWorker?.ready.then(r=>r.showNotification('IJAN',{body:t.title}))}}
+  if(window.Notification?.permission==='granted')navigator.serviceWorker?.ready.then(r=>r.showNotification('ARJUNA',{body:t.title}))}}
 (async()=>{try{db=await open();const d=await load();if(d)S=d}catch{status('Storan tidak tersedia; data tidak akan disimpan.')}
  fill();remind();setInterval(remind,30000);navigator.serviceWorker?.register('sw.js');
- $('send').addEventListener('click',()=>window.Notification?.permission==='default'&&Notification.requestPermission(),{once:true})})();
+ $('send').addEventListener('click',()=>window.Notification?.permission==='default'&&Notification.requestPermission(),{once:true});
+ if(document.readyState==='loading')await new Promise(r=>addEventListener('DOMContentLoaded',r));greet()})();

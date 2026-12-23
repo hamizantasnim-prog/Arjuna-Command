@@ -6,6 +6,6 @@ http.createServer((q,r)=>{r.setHeader('Access-Control-Allow-Origin',E.ALLOW_ORIG
  if(q.method==='OPTIONS')return send(204,{});if(q.method!=='POST'||q.headers['x-token']!==E.ACCESS_TOKEN)return send(401,{});
  let b='';q.on('data',d=>{b+=d;if(b.length>20000)q.destroy()});q.on('end',async()=>{try{const {message,tasks}=JSON.parse(b);
   const a=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'content-type':'application/json','x-api-key':E.ANTHROPIC_API_KEY,'anthropic-version':'2023-06-01'},
-  body:JSON.stringify({model:E.MODEL||'claude-haiku-5-5',max_tokens:600,system:'Anda IJAN, pembantu ringkas berbahasa Melayu. Anda tidak boleh mengubah data. Tugasan pengguna: '+JSON.stringify(tasks),messages:[{role:'user',content:String(message)}]})});
+  body:JSON.stringify({model:E.MODEL||'claude-haiku-5-5',max_tokens:600,system:'Anda ARJUNA, pembantu ringkas berbahasa Melayu. Anda tidak boleh mengubah data. Tugasan pengguna: '+JSON.stringify(tasks),messages:[{role:'user',content:String(message)}]})});
   if(!a.ok)return send(502,{});const j=await a.json();send(200,{reply:j.content.filter(c=>c.type==='text').map(c=>c.text).join('')})}catch{send(400,{})}})
 }).listen(E.PORT||3000);

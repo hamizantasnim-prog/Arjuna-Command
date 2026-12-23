@@ -1,4 +1,4 @@
-# IJAN AI Command Center
+# ARJUNA AI Command Center
 ## Pasang (GitHub Pages)
 1. Cipta repo, muat naik semua fail (kekalkan folder backend).
 2. Settings > Pages > Deploy from a branch > main / root.
