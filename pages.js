@@ -13,16 +13,17 @@ let page='home';
 function draw(){S.cars||=[];S.bdays||=[];
  const by=(a,b)=>(a[2]??1e9)-(b[2]??1e9),show=(id,rows)=>{$(id).replaceChildren(...rows.sort(by).map(r=>row(...r)));if(!rows.length)$(id).textContent='Belum ada rekod. Tambah di atas.'};
  if(page==='fin')drawFin();
- if(page==='task')show('l-task',S.tasks.map(x=>[(x.done?'✓ ':'')+x.title,x.date,x.date&&!x.done?left(x.date):null,[[x.done?'Buka semula':'Siap',()=>x.done=!x.done],del(S.tasks,x)]]));
- if(page==='car')show('l-car',S.cars.map(x=>[x.title,x.date,left(x.date),[del(S.cars,x)]]));
- if(page==='bday')show('l-bday',S.bdays.map(x=>{const d=nextBday(x.date);return[x.title,d,left(d),[del(S.bdays,x)]]}));
+ if(page==='task')show('l-task',S.tasks.map(x=>[(x.done?'✓ ':'')+x.title,x.date,x.date&&!x.done?left(x.date):null,[[x.done?'Buka semula':'Siap',()=>x.done?x.done=false:complete(x)],ed(x,[['title','Tugasan'],F_DATE]),del(S.tasks,x)]]));
+ if(page==='car')$('car-sum').textContent='Kos direkodkan tahun ini: '+rm(carCost());
+ if(page==='car')show('l-car',S.cars.map(x=>[x.title+(x.cost?' · '+rm(x.cost):''),x.date,left(x.date),[ed(x,[['title','Catatan'],F_DATE,['cost','Kos (RM)']]),del(S.cars,x)]]));
+ if(page==='bday')show('l-bday',S.bdays.map(x=>{const d=nextBday(x.date);return[x.title,d,left(d),[ed(x,[['title','Nama'],['date','Tarikh lahir (TTTT-BB-HH)']]),del(S.bdays,x)]]}));
  if(page==='raya'){$('today').textContent='Hari ini (waktu Malaysia): '+kl().split('-').reverse().join('/');show('l-raya',RAYA.filter(r=>left(r[1])>=0).map(([t,d])=>[t,d,left(d)]))}}
 for(const b of document.querySelectorAll('nav button'))b.onclick=()=>{page=b.dataset.p;for(const s of document.querySelectorAll('[data-page]'))s.hidden=s.dataset.page!==page;
  for(const x of document.querySelectorAll('nav button'))x.setAttribute('aria-current',x===b);draw()};
 function add(id,fn){$(id).onclick=()=>{const p=$(id).parentNode,t=p.querySelector('.t').value.trim(),d=p.querySelector('[type=date]').value;
  if(!t||(!d&&id!=='a-task'))return alert('Isi maklumat dan tarikh.');S.cars||=[];S.bdays||=[];fn(t,d);p.querySelectorAll('input').forEach(i=>i.value='');save();draw()}}
-add('a-task',(title,date)=>S.tasks.push({title,date,time:'',done:false}));
-add('a-car',(t,date)=>S.cars.push({title:$('type').value+': '+t,date}));
+add('a-task',(title,date)=>S.tasks.push({title,date:date||($('rep').value?kl():''),time:'',done:false,repeat:$('rep').value}));
+add('a-car',(t,date)=>S.cars.push({title:$('type').value+': '+t,date,cost:Math.max(0,+$('car-cost').value||0)}));
 add('a-bday',(title,date)=>S.bdays.push({title,date}));
 setInterval(()=>{if(page!=='home')draw()},60000);
 
@@ -47,8 +48,25 @@ function greet(){const hi='Assalamualaikum, '+S.settings.name+'. Jom selawat: Al
 
 const rm=n=>'RM '+n.toLocaleString('ms-MY',{minimumFractionDigits:2,maximumFractionDigits:2});
 function finText(){const m=kl().slice(0,7),a=(S.fin||[]).filter(x=>x.date.startsWith(m)),sum=t=>a.filter(x=>x.type===t).reduce((n,x)=>n+Math.round(x.amount*100),0)/100;
- const i=sum('Masuk'),o=sum('Keluar');return `Bulan ${m.split('-').reverse().join('/')}\nPendapatan: ${rm(i)}\nPerbelanjaan: ${rm(o)}\nBaki: ${rm((Math.round(i*100)-Math.round(o*100))/100)}`}
+ const i=sum('Masuk'),o=sum('Keluar');const b=S.settings.budget,bt=b?`\nBudget: ${rm(b)}\n${o>b?'Lebih budget: '+rm(o-b):'Baki budget: '+rm(b-o)}`:'';
+ return `Bulan ${m.split('-').reverse().join('/')}\nPendapatan: ${rm(i)}\nPerbelanjaan: ${rm(o)}\nBaki: ${rm((Math.round(i*100)-Math.round(o*100))/100)}`+bt}
 function drawFin(){S.fin||=[];$('f-sum').textContent=finText();if(!$('f-date').value)$('f-date').value=kl();
- $('l-fin').replaceChildren(...[...S.fin].sort((a,b)=>b.date.localeCompare(a.date)).map(x=>row(`${x.type==='Masuk'?'+':'−'} ${rm(x.amount)}  ${x.title}`,x.date,null,[del(S.fin,x)])));}
+ $('l-fin').replaceChildren(...[...S.fin].sort((a,b)=>b.date.localeCompare(a.date)).map(x=>row(`${x.type==='Masuk'?'+':'−'} ${rm(x.amount)}  ${x.title}`,x.date,null,[ed(x,[['title','Butiran'],['amount','Jumlah (RM)'],F_DATE]),del(S.fin,x)])));}
 $('f-add').onclick=()=>{const title=$('f-title').value.trim(),amount=+$('f-amt').value,date=$('f-date').value;
  if(!title||!(amount>0)||!date)return alert('Isi butiran, jumlah dan tarikh.');(S.fin||=[]).push({title,amount,date,type:$('f-type').value});$('f-title').value=$('f-amt').value='';save();drawFin()};
+
+const validDate=d=>/^\d{4}-\d{2}-\d{2}$/.test(d)&&!isNaN(Date.parse(d))&&new Date(d).toISOString().slice(0,10)===d;
+function nextDate(d,rep,day){const[y,m,dd]=d.split('-').map(Number);let n;
+ if(rep==='monthly')n=new Date(Date.UTC(y,m,Math.min(day||dd,new Date(Date.UTC(y,m+1,0)).getUTCDate())));
+ else n=new Date(Date.UTC(y,m-1,dd+(rep==='weekly'?7:1)));return n.toISOString().slice(0,10)}
+function complete(t){t.done=true;if(!t.repeat||t.spawned)return;t.spawned=true;const base=t.date||kl(),day=t.day||+base.slice(8);
+ S.tasks.push({...t,date:nextDate(base,t.repeat,day),day,done:false,spawned:false,notified:false})}
+function edit(x,fields){const next={};for(const[k,label]of fields){const v=prompt(label,x[k]??'');if(v===null)return;const s=v.trim();
+  if(k==='date'){if(s&&!validDate(s)||!s&&!('time'in x))return alert('Format tarikh: 2027-03-17')}
+  else if(k==='amount'||k==='cost'){if(k==='amount'&&!(+s>0)||!(+s>=0))return alert('Jumlah tidak sah.')}
+  else if(!s)return alert('Tidak boleh kosong.');
+  next[k]=k==='amount'||k==='cost'?+s:s}
+ if('date'in next&&next.date!==x.date){next.notified=false;next.day=0}Object.assign(x,next)}
+const ed=(x,f)=>['Edit',()=>edit(x,f)],F_DATE=['date','Tarikh (TTTT-BB-HH)'];
+function carCost(){const y=kl().slice(0,4);return (S.cars||[]).filter(c=>c.date.startsWith(y)).reduce((n,c)=>n+(c.cost||0),0)}
+$('f-budget').onclick=()=>{const v=prompt('Budget perbelanjaan sebulan (RM), 0 untuk buang',S.settings.budget||'');if(v===null)return;if(!(+v>=0))return alert('Jumlah tidak sah.');S.settings.budget=+v;save();drawFin()};

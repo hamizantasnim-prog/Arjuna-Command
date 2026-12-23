@@ -42,7 +42,7 @@ async function run(q){
   S.tasks.push({title,...when(raw),done:false});return 'Disimpan:\n'+list([S.tasks.at(-1)])}
  if(m=q.match(/^(siap|selesai|done|padam|delete)\s+(\d+)$/i)){const t=S.tasks[m[2]-1];if(!t)return 'Nombor itu tiada.';
   if(/padam|delete/i.test(m[1])){if(!confirm('Padam "'+t.title+'"?'))return 'Dibatalkan.';S.tasks.splice(m[2]-1,1);return 'Dipadam.'}
-  t.done=true;return 'Selesai: '+t.title}
+  complete(t);return 'Selesai: '+t.title}
  if(m=q.match(/^ubah\s+(\d+)\s+(?:jadi|kepada)\s+(.+)/i)){const t=S.tasks[m[1]-1];if(!t)return 'Nombor itu tiada.';const w=when(m[2]);t.title=clean(m[2])||t.title;if(w.date)Object.assign(t,w,{notified:false});return 'Dikemas kini:\n'+list([t])}
  if(m=q.match(/^tambah pintasan\s+(.+?)\s+(https:\/\/\S+)$/i)){S.settings.links[m[1].toLowerCase()]=m[2];return 'Pintasan disimpan.'}
  if(m=q.match(/^(?:buka|paparkan(?: aplikasi)?|open)\s+(?:aplikasi\s+)?(.+)/i)){const u=S.settings.links[m[1].toLowerCase()];
