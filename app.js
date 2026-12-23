@@ -29,12 +29,20 @@ const list=a=>a.length?a.map(t=>`${S.tasks.indexOf(t)+1}. ${t.title}${t.date?' (
 function bridge(op){return new Promise(ok=>{if(!window.BroadcastChannel)return ok();const c=new BroadcastChannel('ijan-bridge'),id=Date.now();
  const end=v=>{clearTimeout(timer);c.close();ok(v)},timer=setTimeout(end,1500);
  c.onmessage=e=>{if(e.data?.type==='res'&&e.data.id===id)end(e.data.data)};c.postMessage({type:'req',id,op})})}
-async function ai(q){const r=await fetch(S.settings.api,{method:'POST',headers:{'Content-Type':'application/json','X-Token':sessionStorage.getItem('token')||''},body:JSON.stringify({message:q,tasks:pending()})});
- if(!r.ok)throw Error('Backend AI ralat '+r.status);return(await r.json()).reply}
+async function ai(q){const context={today:kl(),tasks:pending(),cars:S.cars||[],birthdays:S.bdays||[],finance:finText()};
+ const r=await fetch(S.settings.api,{method:'POST',headers:{'Content-Type':'application/json','X-Token':sessionStorage.getItem('token')||''},body:JSON.stringify({message:q,context})});
+ if(!r.ok)throw Error('Backend AI ralat '+r.status);const j=await r.json(),out=[j.reply||''];
+ for(const{name,input}of j.actions||[]){const title=String(input?.title||'').trim().slice(0,200),date=input?.date||'';if(!title||date&&!validDate(date))continue;
+  if(name==='create_task'){const time=/^([01]\d|2[0-3]):[0-5]\d$/.test(input.time)?input.time:'';if(!confirm(`Tambah tugasan "${title}" ${date} ${time}?`))continue;
+   S.tasks.push({title,date:date||(time?kl():''),time,done:false});out.push('Tugasan ditambah: '+title)}
+  else if(name==='add_finance'){const amount=+input.amount,type=input.type;if(!(amount>0)||!['Masuk','Keluar'].includes(type)||!confirm(`Rekod ${type} RM${amount} untuk "${title}"?`))continue;
+   (S.fin||=[]).push({title,amount,type,date:date||kl()});out.push('Kewangan direkodkan: '+title)}}
+ return out.filter(Boolean).join('\n')||'Tiada tindakan dibuat.'}
 
 async function run(q){
  q=q.trim().replace(/^(hey|hai)\s+arjuna[,.!]?\s*/i,'');if(!q)return say('Ya, '+S.settings.name+'?');
  let m;
+ if(asked&&/^(sudah|dah|belum)\b/i.test(q))return answerSolat(!/^belum/i.test(q));
  const quick=quickAnswer(q);if(quick)return quick;
  if(/^bantuan|^help/i.test(q))return 'Cuba:\nTambah tugasan beli barang dapur esok\nIngatkan saya bayar bil esok pukul 9 pagi\nSiap 1\nPadam 1\nUbah 1 jadi beli beras\nCari bil\nBerapa hari lagi 17/3/2027\nTambah pintasan Halal Manager https://...\nBuka Halal Manager\nRingkasan kewangan\nServis kereta';
  if(m=q.match(/^(?:tambah|catat|add)\s+(?:tugasan|task|reminder|peringatan)\s*(.*)|^(?:ingatkan|remind)\s+(?:saya|me)?\s*(.*)/i)){
@@ -48,7 +56,8 @@ async function run(q){
  if(m=q.match(/^(?:buka|paparkan(?: aplikasi)?|open)\s+(?:aplikasi\s+)?(.+)/i)){const u=S.settings.links[m[1].toLowerCase()];
   if(u){const a=document.createElement('a');a.href=u;a.target='_blank';a.rel='noopener';a.textContent='Buka '+m[1];a.className='msg';$('chat').append(a);return 'Tekan pautan di atas.'}}
  if(/kewangan|simpanan|finance/i.test(q)){return finText()}
- if(/servis|kenderaan/i.test(q)){const d=await bridge('getVehicleInformation');return d?String(d):'IJAN LIFE OS belum bersambung untuk data kenderaan.'}
+ if(/kereta|servis|kenderaan|road ?tax|lesen/i.test(q))return carText();
+ if(/\bkerja\b/i.test(q))return kerjaText();
  const r=RAYA.find(([n,d])=>left(d)>=0&&(q.toLowerCase().includes(n.toLowerCase().split(' (')[0])||(/raya (puasa|aidilfitri)/i.test(q)&&n.includes('Aidilfitri'))||(/raya (haji|aidiladha)/i.test(q)&&n.includes('Aidiladha'))));if(r)return r[0]+': '+label(left(r[1]))+' (jangkaan).';
  if(/puasa/i.test(q))return puasaText();
  if(/berapa hari/i.test(q)){const {date}=when(q);if(!date)return 'Beri tarikh, contoh: berapa hari lagi 17/3/2027.';return Math.round((new Date(date)-new Date(plus(0)))/864e5)+' hari dari hari ini ke '+date+'.'}
@@ -85,6 +94,6 @@ function remind(){const n=new Date(),now=ymd(n)+' '+n.toTimeString().slice(0,5);
  for(const t of pending())if(t.time&&!t.notified&&t.date+' '+t.time<=now){t.notified=true;save();say('Peringatan: '+t.title);
   if(window.Notification?.permission==='granted')navigator.serviceWorker?.ready.then(r=>r.showNotification('ARJUNA',{body:t.title}))}}
 (async()=>{try{db=await open();const d=await load();if(d)S=d}catch{status('Storan tidak tersedia; data tidak akan disimpan.')}
- fill();remind();setInterval(remind,30000);navigator.serviceWorker?.register('sw.js');
+ fill();solat();remind();setInterval(remind,30000);navigator.serviceWorker?.register('sw.js');
  $('send').addEventListener('click',()=>window.Notification?.permission==='default'&&Notification.requestPermission(),{once:true});
  if(document.readyState==='loading')await new Promise(r=>addEventListener('DOMContentLoaded',r));dispatchEvent(new Event('arjuna-ready'));greet()})();
