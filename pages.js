@@ -43,9 +43,9 @@ function soonText(){const a=S.tasks.filter(t=>!t.done&&t.date&&left(t.date)>2&&l
 
 const rm=n=>'RM '+n.toLocaleString('ms-MY',{minimumFractionDigits:2,maximumFractionDigits:2});
 function finText(){const m=kl().slice(0,7),a=(S.fin||[]).filter(x=>x.date.startsWith(m)),sum=t=>a.filter(x=>x.type===t).reduce((n,x)=>n+Math.round(x.amount*100),0)/100;
- const i=sum('Masuk'),o=sum('Keluar');const b=S.settings.budget,bt=b?`\nBudget: ${rm(b)}\n${o>b?'Lebih budget: '+rm(o-b):'Baki budget: '+rm(b-o)}`:'';
- return `Bulan ${m.split('-').reverse().join('/')}\nPendapatan: ${rm(i)}\nPerbelanjaan: ${rm(o)}\nBaki: ${rm((Math.round(i*100)-Math.round(o*100))/100)}`+bt}
-function drawFin(){S.fin||=[];$('f-sum').textContent=finText();if(!$('f-date').value)$('f-date').value=kl();
+ const i=sum('Masuk'),o=sum('Keluar');
+ return `Bulan ${m.split('-').reverse().join('/')}\nPendapatan: ${rm(i)}\nPerbelanjaan: ${rm(o)}\nBaki: ${rm((Math.round(i*100)-Math.round(o*100))/100)}`}
+function drawFin(){S.fin||=[];drawSave();$('f-sum').textContent=finText();if(!$('f-date').value)$('f-date').value=kl();
  $('l-fin').replaceChildren(...[...S.fin].sort((a,b)=>b.date.localeCompare(a.date)).map(x=>row(`${x.type==='Masuk'?'+':'−'} ${rm(x.amount)}  ${x.title}`,x.date,null,[ed(x,[['title','Butiran'],['amount','Jumlah (RM)'],F_DATE]),del(S.fin,x)])));}
 $('f-add').onclick=()=>{const title=$('f-title').value.trim(),amount=+$('f-amt').value,date=$('f-date').value;
  if(!title||!(amount>0)||!date)return alert('Isi butiran, jumlah dan tarikh.');(S.fin||=[]).push({title,amount,date,type:$('f-type').value});$('f-title').value=$('f-amt').value='';save();drawFin()};
@@ -64,7 +64,6 @@ function edit(x,fields){const next={};for(const[k,label]of fields){const v=promp
  if('date'in next&&next.date!==x.date){next.notified=false;next.day=0}Object.assign(x,next)}
 const ed=(x,f)=>['Edit',()=>edit(x,f)],F_DATE=['date','Tarikh (TTTT-BB-HH)'];
 function carCost(){const y=kl().slice(0,4);return (S.cars||[]).filter(c=>c.date.startsWith(y)).reduce((n,c)=>n+(c.cost||0),0)}
-$('f-budget').onclick=()=>{const v=prompt('Budget perbelanjaan sebulan (RM), 0 untuk buang',S.settings.budget||'');if(v===null)return;if(!(+v>=0))return alert('Jumlah tidak sah.');S.settings.budget=+v;save();drawFin()};
 
 const IBADAH=['Subuh','Zohor','Asar','Maghrib','Isyak','Al-Quran','Selawat'];
 function line(t){const d=document.createElement('div');d.className='msg';d.textContent=t;return d}
@@ -72,7 +71,7 @@ function fillList(id,els){$(id).replaceChildren(...els);if(!els.length)$(id).tex
 function drawMore(){S.work||=[];S.projects||=[];S.ibadah||={};
  if(page==='work')fillList('l-work',[...S.work].sort((a,b)=>a.done-b.done||a.date.localeCompare(b.date)).map(x=>row((x.done?'✓ ':'')+x.title,x.date,x.done?null:left(x.date),[[x.done?'Buka semula':'Siap',()=>x.done=!x.done],ed(x,[['title','Kerja'],F_DATE]),del(S.work,x)])));
  if(page==='proj')fillList('l-proj',S.projects.map(x=>{const d=row(`${x.title} (${x.progress}%)`,x.date,x.progress<100?left(x.date):null,[['−10%',()=>x.progress=Math.max(0,x.progress-10)],['+10%',()=>x.progress=Math.min(100,x.progress+10)],ed(x,[['title','Projek'],F_DATE]),del(S.projects,x)]),p=document.createElement('progress');p.max=100;p.value=x.progress;d.append(p);return d}));
- if(page==='hub')drawHub();
+ 
  if(page==='islam'){const t=kl(),done=S.ibadah[t]||[];
   $('hijri').textContent='Tarikh Hijri (anggaran): '+new Intl.DateTimeFormat('ms-MY-u-ca-islamic-umalqura',{timeZone:'Asia/Kuala_Lumpur',day:'numeric',month:'long',year:'numeric'}).format(new Date())+`\nHari ini: ${done.length}/${IBADAH.length}`;
   $('l-islam').replaceChildren(...IBADAH.map(n=>{const b=document.createElement('button');b.textContent=(done.includes(n)?'✓ ':'○ ')+n;b.setAttribute('aria-pressed',done.includes(n));
@@ -87,11 +86,6 @@ function drawMore(){S.work||=[];S.projects||=[];S.ibadah||={};
 const ZON={KDH01:'Kota Setar, Kubang Pasu, Pokok Sena',KDH02:'Kuala Muda, Yan, Pendang',KDH03:'Padang Terap, Sik',KDH04:'Baling',KDH05:'Kulim, Bandar Baharu',KDH06:'Langkawi',KDH07:'Gunung Jerai',WLY01:'Kuala Lumpur, Putrajaya'};
 let solatBusy;
 $('zone').onchange=()=>{S.settings.zone=$('zone').value;save();solat()};
-function drawHub(){const l=S.settings.links||={};fillList('l-hub',Object.entries(l).map(([n,u])=>{const d=line(n.toUpperCase()),a=document.createElement('a'),r=document.createElement('div');
- r.className='row';a.href=u;a.target='_blank';a.rel='noopener';a.textContent='Buka';a.className='file';
- const b=document.createElement('button');b.textContent='Padam';b.onclick=()=>{if(confirm('Padam pautan "'+n+'"?')){delete l[n];save();drawHub()}};r.append(a,b);d.append(r);return d}))}
-$('h-add').onclick=()=>{const n=$('h-name').value.trim().toLowerCase(),u=$('h-url').value.trim();if(!n||!/^https:\/\/\S+$/.test(u))return alert('Isi nama dan link yang bermula https://');
- (S.settings.links||={})[n]=u;$('h-name').value=$('h-url').value='';save();drawHub()};
 
 async function prayers(){const zone=S.settings.zone;if(!zone)return null;const month=kl().slice(0,7),key=`solat-${zone}-${month}`;let p;try{p=JSON.parse(localStorage.getItem(key))}catch{}
  if(!p){try{const c=new AbortController(),t=setTimeout(()=>c.abort(),5000);const r=await fetch(`https://api.waktusolat.app/v2/solat/${zone}?year=${+month.slice(0,4)}&month=${+month.slice(5)}`,{signal:c.signal}),j=await r.json();clearTimeout(t);
@@ -99,12 +93,12 @@ async function prayers(){const zone=S.settings.zone;if(!zone)return null;const m
  const d=p.find(x=>x.day===+kl().slice(8));return d?[['Subuh',d.fajr],['Zohor',d.dhuhr],['Asar',d.asr],['Maghrib',d.maghrib],['Isyak',d.isha]]:null}
 const jam=s=>new Date(s*1000).toLocaleTimeString('ms-MY',{timeZone:'Asia/Kuala_Lumpur',hour:'numeric',minute:'2-digit'});
 async function solatText(){const zone=S.settings.zone;if(!zone)return 'Pilih zon solat di halaman ARJUNA.';const a=await prayers();if(!a)return 'Waktu solat tidak dapat dimuatkan.';
- const next=a.find(x=>x[1]>Date.now()/1000);return ZON[zone]+'\n'+a.map(x=>`${x===next?'▶ ':''}${x[0]}: ${jam(x[1])}`).join('\n')}
+ const next=a.find(x=>x[1]>Date.now()/1000);return ZON[zone]+'\n'+a.map(x=>`${x[0]}: ${jam(x[1])}${x[1]<=Date.now()/1000?(ditanda(x[0],kl())?' · selesai':' · belum dibuat'):''}`).join('\n')}
 async function solat(){$('zone').value=S.settings.zone||'';const box=$('solat'),a=await prayers();
  if(!a)return box.textContent=await solatText();
  const day=kl(),done=(S.ibadah||{})[day]||[],next=a.find(x=>x[1]>Date.now()/1000);
  const head=document.createElement('p');head.textContent=ZON[S.settings.zone];const g=document.createElement('div');g.className='solat';
- g.append(...a.map(x=>{const[n,t]=x,ok=done.includes(n),b=document.createElement('button');b.textContent=ok?`✓ ${n}\nSelesai`:`${n}\n${jam(t)}`;
+ g.append(...a.map(x=>{const[n,t]=x,ok=done.includes(n),b=document.createElement('button'),past=t<=Date.now()/1000;b.textContent=ok?`✓ ${n}\nSelesai`:`${n}\n${past?'Belum dibuat':jam(t)}`;
   b.className=(ok?'ok':'')+(x===next?' next':'');b.setAttribute('aria-pressed',ok);
   b.onclick=()=>{S.ibadah||={};const d=S.ibadah[day]||[];S.ibadah[day]=ok?d.filter(y=>y!==n):[...d,n];save();solat()};return b}));
  box.replaceChildren(head,g)}
@@ -116,17 +110,29 @@ function answerSolat(yes){if(!asked)return null;const{name,date}=asked;asked=nul
 const carText=()=>(S.cars||[]).length?[...S.cars].sort((a,b)=>a.date.localeCompare(b.date)).map(c=>`${c.title}: ${dmy(c.date)}, ${label(left(c.date))}`).join('\n'):'Belum ada rekod kereta.';
 function kerjaText(){const a=[...S.tasks,...(S.work||[])].filter(t=>!t.done);return a.length?'Kerja anda:\n'+a.map(t=>t.title+(t.date?`, ${label(left(t.date))}`:'')).join('\n'):'Tiada kerja tertunggak.'}
 function quickAnswer(q){const k=q.trim().toLowerCase().replace(/[?.!]+$/,'').replace(/^(sebut|tunjuk|apa)\s+/,'').replace(/\s+(aq|aku|saya|apa|siapa|sapa)$/,'');
- const map={'birthday':bdayText,'hari jadi':bdayText,'puasa':puasaText,'harini':()=>dayText(0),'hari ini':()=>dayText(0),'esok':()=>dayText(1),
+ const map={'birthday':bdayText,'hari jadi':bdayText,'puasa':puasaText,'akan datang':akanText,'simpanan':saveText,'saving':saveText,'harini':()=>dayText(0),'hari ini':()=>dayText(0),'esok':()=>dayText(1),
   'kerja':kerjaText,'tugasan':kerjaText,'kereta':carText,'servis':carText,'servis kereta':carText,'road tax':carText,'roadtax':carText,'lesen':carText,'insurans':carText,
   'kewangan':finText,'duit':finText,'solat':solatText,'waktu solat':solatText,
   'ibadah':()=>'Ibadah hari ini: '+((S.ibadah||{})[kl()]||[]).join(', ')||'',
-  'raya':rayaText,'perayaan':rayaText,'apps':()=>Object.keys(S.settings.links||{}).join(', ')||'Belum ada app disimpan.'};
+  'raya':rayaText,'perayaan':rayaText};
  return Object.hasOwn(map,k)?map[k]():null}
 function rayaText(){return RAYA.filter(r=>left(r[1])>=0).slice(0,5).map(([n,d])=>`${n}: ${label(left(d))}`).join('\n')||'Tiada tarikh direkodkan.'}
 async function greet(){const o=document.createElement('div');o.id='splash';const p=document.createElement('p'),b=document.createElement('button');b.textContent='Mula';o.append(p,b);document.body.append(o);
  const hi='Assalamualaikum, '+S.settings.name+'.\nJom selawat: Allahumma solli \'ala Sayyidina Muhammad.';p.textContent=hi;b.disabled=true;
  const last=await lastPrayer(),done=last&&((S.ibadah||{})[last.date]||[]).includes(last.name),soon=soonText();
- const q=!last?'Pilih zon solat supaya saya boleh ingatkan.':done?`Solat ${last.name} dah ditanda. Alhamdulillah.`:`Dah solat ${last.name} ke belum?`;
+ const today=(await prayers()||[]).filter(x=>x[1]<=Date.now()/1000).map(x=>[x[0],kl()]),list=today.length?today:last?[[last.name,last.date]]:[];
+ const q=!last?'Pilih zon solat supaya saya boleh ingatkan.':list.map(([n,d])=>`Solat ${n} ${ditanda(n,d)?'selesai':'belum dibuat'}.`).join('\n');
  const text=[hi,q,soon].filter(Boolean).join('\n\n');p.textContent=text;b.disabled=false;b.focus();
  b.onclick=()=>{o.remove();say(text);if(last&&!done){asked=last;const r=document.createElement('div');r.className='row';r.id='ask';
    for(const[t,yes]of[['Sudah',true],['Belum',false]]){const x=document.createElement('button');x.textContent=t;x.onclick=()=>say(answerSolat(yes));r.append(x)}$('chat').append(r)}}}
+
+const ditanda=(n,d)=>((S.ibadah||{})[d]||[]).includes(n);
+function akanText(){const a=[...S.tasks.filter(t=>!t.done&&t.date).map(t=>['Tugasan: '+t.title,t.date]),...(S.cars||[]).map(c=>[c.title,c.date]),...(S.bdays||[]).map(b=>['Birthday '+b.title,nextBday(b.date)]),...RAYA].filter(x=>left(x[1])>0).sort((x,y)=>x[1].localeCompare(y[1])).slice(0,3);
+ return a.length?'Akan datang:\n'+a.map(([t,d])=>`${t}, ${dmy(d)} (${label(left(d))})`).join('\n'):'Tiada kejadian akan datang.'}
+function saveText(){const a=S.savings||[];return a.length?'Simpanan anda:\n'+a.map(x=>`${x.title}: ${rm(x.amount)}`).join('\n')+'\nJumlah: '+rm(a.reduce((n,x)=>n+Math.round(x.amount*100),0)/100):'Belum ada simpanan.'}
+function drawSave(){S.savings||=[];$('s-sum').textContent=saveText();
+ $('l-save').replaceChildren(...S.savings.map(x=>{const d=line(`${x.title}\n${rm(x.amount)}`),r=document.createElement('div');r.className='row';
+  const move=sign=>{const n=+prompt(sign>0?'Tambah simpanan (RM)':'Keluarkan simpanan (RM)');if(!n)return;const v=(Math.round(x.amount*100)+sign*Math.round(n*100))/100;if(!(n>0)||v<0)return alert('Jumlah tidak sah.');x.amount=v};
+  for(const[t,f]of[['+ Simpan',()=>move(1)],['− Keluar',()=>move(-1)],ed(x,[['title','Nama simpanan'],['amount','Jumlah (RM)']]),del(S.savings,x)]){const b=document.createElement('button');b.textContent=t;b.onclick=()=>{f();save();drawSave()};r.append(b)}
+  d.append(r);return d}))}
+$('s-add').onclick=()=>{const title=$('s-name').value.trim(),amount=+$('s-amt').value;if(!title||!(amount>=0))return alert('Isi nama dan jumlah.');(S.savings||=[]).push({title,amount});$('s-name').value=$('s-amt').value='';save();drawSave()};

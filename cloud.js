@@ -4,8 +4,8 @@ addEventListener('arjuna-ready',()=>{
  if(!window.firebase?.firestore||!db){$('login').disabled=true;return info('Cloud tidak tersedia (offline?). Data kekal dalam phone.')}
  firebase.initializeApp(firebaseConfig);const auth=firebase.auth(),fs=firebase.firestore();
  let user,busy,again,timer,held;
- const pick=()=>({tasks:S.tasks,cars:S.cars||[],bdays:S.bdays||[],fin:S.fin||[],budget:S.settings.budget||0,name:S.settings.name,links:S.settings.links||{},work:S.work||[],projects:S.projects||[],ibadah:S.ibadah||{}});
- const isEmpty=p=>!p.tasks.length&&!p.cars.length&&!p.bdays.length&&!p.fin.length&&!p.budget&&!p.work.length&&!p.projects.length&&!Object.keys(p.ibadah).length&&!Object.keys(p.links).length;
+ const pick=()=>({tasks:S.tasks,cars:S.cars||[],bdays:S.bdays||[],fin:S.fin||[],budget:S.settings.budget||0,name:S.settings.name,links:S.settings.links||{},work:S.work||[],projects:S.projects||[],ibadah:S.ibadah||{},savings:S.savings||[]});
+ const isEmpty=p=>!p.tasks.length&&!p.cars.length&&!p.bdays.length&&!p.fin.length&&!p.budget&&!p.savings.length&&!p.work.length&&!p.projects.length&&!Object.keys(p.ibadah).length&&!Object.keys(p.links).length;
  const backup=json=>db.transaction('kv','readwrite').objectStore('kv').put(json,'backup');
  const mark=(rev,json)=>{S.rev=rev;S.syncJson=json;S.uid=user.uid;save()};
  function pull(r){const{budget,name,links,...lists}=JSON.parse(r.json);Object.assign(S,lists);Object.assign(S.settings,{budget,name,links});mark(r.rev,JSON.stringify(pick()));fill();if(page!=='home')draw()}
