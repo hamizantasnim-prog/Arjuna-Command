@@ -10,7 +10,7 @@ const plus=n=>{const d=new Date();d.setDate(d.getDate()+n);return ymd(d)};
 
 function bubble(t,me){const d=document.createElement('div');d.className='msg'+(me?' me':'');d.textContent=t;
  if(!me){d.title='Tekan untuk salin';d.onclick=()=>navigator.clipboard?.writeText(t).then(()=>status('Disalin.'))}
- $('chat').append(d);$('chat').scrollTop=1e9}
+ $('chat').append(d);$('chat').scrollTop=1e9;if(!me)d.scrollIntoView({block:'nearest'})}
 function say(t){bubble(t);if(!S.settings.tts||!window.speechSynthesis)return core('idle');
  speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang=S.settings.lang;
  u.onstart=()=>core('speaking');u.onend=u.onerror=()=>core('idle');core('idle');speechSynthesis.speak(u)}

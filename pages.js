@@ -58,9 +58,9 @@ function complete(t){t.done=true;if(!t.repeat||t.spawned)return;t.spawned=true;c
  S.tasks.push({...t,date:nextDate(base,t.repeat,day),day,done:false,spawned:false,notified:false})}
 function edit(x,fields){const next={};for(const[k,label]of fields){const v=prompt(label,x[k]??'');if(v===null)return;const s=v.trim();
   if(k==='date'){if(s&&!validDate(s)||!s&&!('time'in x))return alert('Format tarikh: 2027-03-17')}
-  else if(k==='amount'||k==='cost'){if(k==='amount'&&!(+s>0)||!(+s>=0))return alert('Jumlah tidak sah.')}
+  else if(['amount','cost','target'].includes(k)){if(k==='amount'&&'type'in x&&!(+s>0)||!(+s>=0))return alert('Jumlah tidak sah.')}
   else if(!s)return alert('Tidak boleh kosong.');
-  next[k]=k==='amount'||k==='cost'?+s:s}
+  next[k]=['amount','cost','target'].includes(k)?+s:s}
  if('date'in next&&next.date!==x.date){next.notified=false;next.day=0}Object.assign(x,next)}
 const ed=(x,f)=>['Edit',()=>edit(x,f)],F_DATE=['date','Tarikh (TTTT-BB-HH)'];
 function carCost(){const y=kl().slice(0,4);return (S.cars||[]).filter(c=>c.date.startsWith(y)).reduce((n,c)=>n+(c.cost||0),0)}
@@ -129,10 +129,14 @@ async function greet(){const o=document.createElement('div');o.id='splash';const
 const ditanda=(n,d)=>((S.ibadah||{})[d]||[]).includes(n);
 function akanText(){const a=[...S.tasks.filter(t=>!t.done&&t.date).map(t=>['Tugasan: '+t.title,t.date]),...(S.cars||[]).map(c=>[c.title,c.date]),...(S.bdays||[]).map(b=>['Birthday '+b.title,nextBday(b.date)]),...RAYA].filter(x=>left(x[1])>0).sort((x,y)=>x[1].localeCompare(y[1])).slice(0,3);
  return a.length?'Akan datang:\n'+a.map(([t,d])=>`${t}, ${dmy(d)} (${label(left(d))})`).join('\n'):'Tiada kejadian akan datang.'}
-function saveText(){const a=S.savings||[];return a.length?'Simpanan anda:\n'+a.map(x=>`${x.title}: ${rm(x.amount)}`).join('\n')+'\nJumlah: '+rm(a.reduce((n,x)=>n+Math.round(x.amount*100),0)/100):'Belum ada simpanan.'}
+const sisa=x=>Math.max(0,Math.round(x.target*100)-Math.round(x.amount*100))/100;
+function saveInfo(x){let t=`${x.title}\nDah simpan: ${rm(x.amount)}`;if(x.target)t+=`\nSasaran: ${rm(x.target)}\n${sisa(x)?'Baki perlu simpan: '+rm(sisa(x)):'Sasaran tercapai, alhamdulillah.'}`;return t}
+function saveText(){const a=S.savings||[];return a.length?a.map(saveInfo).join('\n\n'):'Belum ada simpanan.'}
+function monthly(x){const m={};for(const l of x.log||[]){const k=l.date.slice(0,7);m[k]=(m[k]||0)+Math.round(l.amount*100)}
+ return Object.keys(m).sort().reverse().slice(0,6).map(k=>`\n${k.split('-').reverse().join('/')}: ${rm(m[k]/100)}`).join('')}
 function drawSave(){S.savings||=[];$('s-sum').textContent=saveText();
- $('l-save').replaceChildren(...S.savings.map(x=>{const d=line(`${x.title}\n${rm(x.amount)}`),r=document.createElement('div');r.className='row';
-  const move=sign=>{const n=+prompt(sign>0?'Tambah simpanan (RM)':'Keluarkan simpanan (RM)');if(!n)return;const v=(Math.round(x.amount*100)+sign*Math.round(n*100))/100;if(!(n>0)||v<0)return alert('Jumlah tidak sah.');x.amount=v};
-  for(const[t,f]of[['+ Simpan',()=>move(1)],['− Keluar',()=>move(-1)],ed(x,[['title','Nama simpanan'],['amount','Jumlah (RM)']]),del(S.savings,x)]){const b=document.createElement('button');b.textContent=t;b.onclick=()=>{f();save();drawSave()};r.append(b)}
-  d.append(r);return d}))}
-$('s-add').onclick=()=>{const title=$('s-name').value.trim(),amount=+$('s-amt').value;if(!title||!(amount>=0))return alert('Isi nama dan jumlah.');(S.savings||=[]).push({title,amount});$('s-name').value=$('s-amt').value='';save();drawSave()};
+ $('l-save').replaceChildren(...S.savings.map(x=>{const d=line(saveInfo(x)+monthly(x)),r=document.createElement('div');r.className='row';
+  const move=sign=>{const n=+prompt(sign>0?'Tambah simpanan (RM)':'Keluarkan simpanan (RM)');if(!n)return;const v=(Math.round(x.amount*100)+sign*Math.round(n*100))/100;if(!(n>0)||v<0)return alert('Jumlah tidak sah.');x.amount=v;(x.log||=[]).push({date:kl(),amount:sign*n})};
+  for(const[t,f]of[['+ Simpan',()=>move(1)],['− Keluar',()=>move(-1)],ed(x,[['title','Nama simpanan'],['amount','Dah simpan (RM)'],['target','Sasaran (RM), 0 jika tiada']]),del(S.savings,x)]){const b=document.createElement('button');b.textContent=t;b.onclick=()=>{f();save();drawSave()};r.append(b)}
+  if(x.target){const g=document.createElement('progress');g.max=x.target;g.value=x.amount;d.append(g)}d.append(r);return d}))}
+$('s-add').onclick=()=>{const title=$('s-name').value.trim(),amount=+$('s-amt').value;if(!title||!(amount>=0))return alert('Isi nama dan jumlah.');const target=+$('s-target').value||0;(S.savings||=[]).push({title,amount,target,log:amount?[{date:kl(),amount}]:[]});$('s-name').value=$('s-amt').value=$('s-target').value='';save();drawSave()};
